@@ -1,7 +1,10 @@
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+// Ваш локальный IP
 const API_BASE_URL = 'http://192.168.1.131:8000/api';
+
+console.log('🌐 API Base URL:', API_BASE_URL);
 
 export const api = axios.create({
   baseURL: API_BASE_URL,
@@ -9,6 +12,7 @@ export const api = axios.create({
 });
 
 api.interceptors.request.use(async (config) => {
+  console.log('📤 Запрос:', config.method?.toUpperCase(), config.url);
   const token = await AsyncStorage.getItem('access_token');
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
@@ -17,14 +21,12 @@ api.interceptors.request.use(async (config) => {
 });
 
 api.interceptors.response.use(
-  (response) => response,
-  async (error) => {
-    if (error.response?.status === 401) {
-      // Токен истёк — можно попробовать обновить через refresh token
-      // Пока просто удалим токен и выйдем
-      await AsyncStorage.removeItem('access_token');
-      // Триггерим событие выхода (через контекст)
-    }
+  (response) => {
+    console.log('📥 Ответ:', response.status);
+    return response;
+  },
+  (error) => {
+    console.log('❌ Ошибка:', error.response?.status, error.message);
     return Promise.reject(error);
   }
 );
